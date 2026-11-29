@@ -5,16 +5,7 @@ from dotenv import load_dotenv
 
 from domain_intel import get_domain_age_days, get_ssl_info, get_dns_records
 from threat_intel import check_urlhaus
-
-
-# def extract_domain(raw_target: str) -> str:
-#     """Wyciąga czystą nazwę domeny z podanego URL lub tekstu."""
-#     cleaned = raw_target.strip()
-#     if not cleaned.startswith(("http://", "https://")):
-#         cleaned = f"https://{cleaned}"
-
-#     parsed = urlparse(cleaned)
-#     return (parsed.hostname or "").lower().removeprefix("www.")
+from web_analyzer import analyze_webpage
 
 
 def normalize_target(raw_target: str) -> tuple[str, str]:
@@ -87,6 +78,18 @@ def main() -> None:
         print("[+] URLhaus: brak wpisów dla tego adresu URL.")
     else:
         print(f"[-] URLhaus: {urlhaus_result.get('error')}")
+
+    web_info = analyze_webpage(target_url)
+    if web_info.get("reachable"):
+        print(f"[*] Strona WWW: HTTP {web_info.get('status_code')} | Tytuł: {web_info.get('title')}")
+        print(f"    Końcowy URL: {web_info.get('final_url')}")
+        print(f"    Długość tekstu: {web_info.get('text_length')} znaków | Wygląda na sklep: {'tak' if web_info.get('looks_like_shop') else 'nie'}")
+        for signal in web_info.get("signals") or []:
+            print(f"    [!] Sygnał: {signal}")
+        if not web_info.get("signals"):
+            print("    [+] Brak prostych sygnałów ostrzegawczych w treści.")
+    else:
+        print(f"[-] Strona WWW: {web_info.get('error')}")
 
 
 if __name__ == "__main__":
