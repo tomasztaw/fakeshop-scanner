@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from domain_intel import get_domain_age_days, get_ssl_info, get_dns_records
 from threat_intel import check_urlhaus
 from web_analyzer import analyze_webpage
+from scorer import evaluate_risk
 
 
 def normalize_target(raw_target: str) -> tuple[str, str]:
@@ -90,6 +91,22 @@ def main() -> None:
             print("    [+] Brak prostych sygnałów ostrzegawczych w treści.")
     else:
         print(f"[-] Strona WWW: {web_info.get('error')}")
+
+    risk = evaluate_risk(
+        age_days=age_days,
+        ssl_info=ssl_info,
+        dns_records=dns_records,
+        urlhaus_result=urlhaus_result,
+        web_info=web_info,
+    )
+
+    print("\n=== PODSUMOWANIE RYZYKA ===")
+    print(f"Poziom: {risk['level']} ({risk['score']}/100)")
+    if risk["reasons"]:
+        for reason in risk["reasons"]:
+            print(f"  - {reason}")
+    else:
+        print("  - Brak istotnych sygnałów ostrzegawczych.")
 
 
 if __name__ == "__main__":
