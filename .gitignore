@@ -1,0 +1,11 @@
+# Środowisko wirtualne i cache Pythona
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Sekrety i klucze API
+.env
+
+# Raporty lokalne (opcjonalnie, jeśli chcesz trzymać tylko przykładowy)
+reports/
