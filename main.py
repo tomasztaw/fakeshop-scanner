@@ -1,7 +1,7 @@
 import argparse
 from urllib.parse import urlparse
 
-from domain_intel import get_domain_age_days, get_ssl_info
+from domain_intel import get_domain_age_days, get_ssl_info, get_dns_records
 
 
 def extract_domain(raw_target: str) -> str:
@@ -47,6 +47,14 @@ def main() -> None:
         print(f"[!] SSL/TLS: problem z certyfikatem — {ssl_info.get('error')}")
     else:
         print(f"[-] SSL/TLS: brak połączenia HTTPS — {ssl_info.get('error')}")
+
+    dns_records = get_dns_records(domain)
+    print(f"[*] Rekordy A (IP): {', '.join(dns_records['A']) if dns_records['A'] else 'brak'}")
+    print(f"[*] Rekordy MX (mail): {', '.join(dns_records['MX']) if dns_records['MX'] else 'brak'}")
+    print(f"[*] Rekordy NS (DNS): {', '.join(dns_records['NS']) if dns_records['NS'] else 'brak'}")
+
+    if not dns_records["MX"]:
+        print("[!] UWAGA: Brak rekordów MX — domena może nie mieć skonfigurowanej poczty.")
 
 
 if __name__ == "__main__":

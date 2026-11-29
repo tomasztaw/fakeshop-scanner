@@ -4,6 +4,9 @@ import whois
 import socket
 import ssl
 
+import dns.exception
+import dns.resolver
+
 def _normalize_dt(value: datetime) -> datetime:
     """Sprowadza datę do strefy czasowej UTC, aby uniknąć błędów przy odejmowaniu."""
     if value.tzinfo is None:
@@ -74,3 +77,40 @@ def get_ssl_info(domain: str, port: int = 443, timeout: float = 5.0) -> dict:
         "not_before": cert.get("notBefore"),
         "not_after": cert.get("notAfter"),
     }
+
+
+
+def get_dns_records(domain: str, timeout: float = 4.0) -> dict[str, list[str]]:
+    """Pobiera podstawowe rekordy DNS (A, MX, NS) dla domeny."""
+    resolver = dns.resolver.Resolver()
+    resolver.lifetime = timeout
+    resolver.timeout = timeout
+
+    results: dict[str, list[str]] = {
+        "A": [],
+        "MX": [],
+        "NS": [],
+    }
+
+    for record_type in ("A", "MX", "NS"):
+        try:
+            answers = resolver.resolve(domain, record_type)
+            if record_type == "A":
+                results["A"] = [rdata.to_text() for rdata in answers]
+            elif record_type == "MX":
+                # rdata.exchange to nazwa serwera pocztowego, rdata.preference to priorytet
+                results["MX"] = [
+                    f"{rdata.preference} {rdata.exchange.to_text().rstrip('.')}"
+                    for rdata in answers
+                ]
+            elif record_type == "NS":
+                results["NS"] = [rdata.target.to_text().rstrip(".") for rdata in answers]
+        except (
+            dns.resolver.NoAnswer,
+            dns.resolver.NXDOMAIN,
+            dns.resolver.NoNameservers,
+            dns.exception.DNSException,
+        ):
+            results[record_type] = []
+
+    return results
