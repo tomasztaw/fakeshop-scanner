@@ -8,6 +8,10 @@ from threat_intel import check_urlhaus
 from web_analyzer import analyze_webpage
 from scorer import evaluate_risk
 
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
 
 def normalize_target(raw_target: str) -> tuple[str, str]:
     """Zwraca (pelny_url, domena) na podstawie podanego URL lub domeny."""
@@ -20,6 +24,19 @@ def normalize_target(raw_target: str) -> tuple[str, str]:
     return cleaned, domain
 
 
+def save_report_json(report_data: dict, reports_dir: Path = Path("reports")) -> Path:
+    """Zapisuje raport z analizy do pliku JSON w katalogu reports/."""
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    safe_domain = report_data["domain"].replace(".", "_") or "unknown"
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    file_path = reports_dir / f"{safe_domain}_{timestamp}.json"
+
+    with file_path.open("w", encoding="utf-8") as f:
+        json.dump(report_data, f, indent=2, ensure_ascii=False)
+
+    return file_path
+
+
 def main() -> None:
     load_dotenv()  # Wczytuje zmienne środowiskowe z pliku .env
 
@@ -29,6 +46,11 @@ def main() -> None:
     parser.add_argument(
         "target",
         help="Adres URL lub domena do sprawdzenia (np. example.com)",
+    )
+    parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Nie zapisuj raportu do pliku JSON",
     )
     args = parser.parse_args()
 
@@ -107,6 +129,26 @@ def main() -> None:
             print(f"  - {reason}")
     else:
         print("  - Brak istotnych sygnałów ostrzegawczych.")
+
+
+
+    report_data = {
+          "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+          "target_url": target_url,
+          "domain": domain,
+          "risk": risk,
+          "checks": {
+              "domain_age_days": age_days,
+              "ssl": ssl_info,
+              "dns": dns_records,
+              "urlhaus": urlhaus_result,
+              "webpage": web_info,
+          },
+      }
+
+    if not args.no_save:
+        saved_path = save_report_json(report_data)
+        print(f"\n[+] Zapisano raport JSON: {saved_path}")
 
 
 if __name__ == "__main__":
