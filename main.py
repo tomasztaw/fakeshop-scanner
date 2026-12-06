@@ -102,11 +102,31 @@ def main() -> None:
     else:
         print(f"[-] URLhaus: {urlhaus_result.get('error')}")
 
+    # web_info = analyze_webpage(target_url)
+    # if web_info.get("reachable"):
+    #     print(f"[*] Strona WWW: HTTP {web_info.get('status_code')} | Tytuł: {web_info.get('title')}")
+    #     print(f"    Końcowy URL: {web_info.get('final_url')}")
+    #     print(f"    Długość tekstu: {web_info.get('text_length')} znaków | Wygląda na sklep: {'tak' if web_info.get('looks_like_shop') else 'nie'}")
+    #     for signal in web_info.get("signals") or []:
+    #         print(f"    [!] Sygnał: {signal}")
+    #     if not web_info.get("signals"):
+    #         print("    [+] Brak prostych sygnałów ostrzegawczych w treści.")
+    # else:
+    #     print(f"[-] Strona WWW: {web_info.get('error')}")
+
     web_info = analyze_webpage(target_url)
     if web_info.get("reachable"):
         print(f"[*] Strona WWW: HTTP {web_info.get('status_code')} | Tytuł: {web_info.get('title')}")
         print(f"    Końcowy URL: {web_info.get('final_url')}")
-        print(f"    Długość tekstu: {web_info.get('text_length')} znaków | Wygląda na sklep: {'tak' if web_info.get('looks_like_shop') else 'nie'}")
+        print(
+            f"    Długość tekstu: {web_info.get('text_length')} znaków | "
+            f"Wygląda na sklep: {'tak' if web_info.get('looks_like_shop') else 'nie'}"
+        )
+        print(
+            f"    Formularze: {web_info.get('forms_count', 0)} | "
+            f"Linki zewnętrzne: {web_info.get('external_links_count', 0)} | "
+            f"Możliwa blokada botów: {'tak' if web_info.get('possible_bot_block') else 'nie'}"
+        )
         for signal in web_info.get("signals") or []:
             print(f"    [!] Sygnał: {signal}")
         if not web_info.get("signals"):
